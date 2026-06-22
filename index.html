@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScanCV — AI Resume Checker</title>
+  <meta name="description" content="Instantly analyse your resume against recruiter and ATS best practices, or get a deep review from Claude AI." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient scan-grid backdrop -->
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+          <path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z" />
+          <path d="M9 13l1.5 1.5L14 11" />
+        </svg>
+      </span>
+      <span class="brand-name">Scan<span class="brand-accent">CV</span></span>
+    </a>
+    <nav class="header-meta">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span class="header-tag">runs in your browser</span>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- HERO: the live demo is the hero -->
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">AI&nbsp;·&nbsp;Resume diagnostics</p>
+        <h1 class="hero-title">See what a recruiter sees<br /><span class="title-em">in the first six seconds.</span></h1>
+        <p class="hero-sub">
+          Paste your resume and get a scored breakdown across the things hiring managers and
+          applicant-tracking systems actually screen for — action verbs, measurable impact,
+          keyword fit, and formatting hygiene. No sign-up. Optional deep review by Claude.
+        </p>
+        <ul class="hero-points">
+          <li><span class="tick" aria-hidden="true">▸</span> 7-point scorecard, prioritised fixes</li>
+          <li><span class="tick" aria-hidden="true">▸</span> Match against any job description</li>
+          <li><span class="tick" aria-hidden="true">▸</span> PDF / DOCX / paste — nothing leaves your device</li>
+        </ul>
+      </div>
+
+      <!-- Input console -->
+      <div class="console" id="console">
+        <div class="console-head">
+          <div class="seg" role="tablist" aria-label="Input method">
+            <button class="seg-btn is-active" id="tab-paste" role="tab" aria-selected="true">Paste</button>
+            <button class="seg-btn" id="tab-upload" role="tab" aria-selected="false">Upload file</button>
+          </div>
+          <div class="engine-pick" title="Choose the analysis engine">
+            <label class="engine-opt">
+              <input type="radio" name="engine" value="instant" checked />
+              <span>Instant</span>
+            </label>
+            <label class="engine-opt">
+              <input type="radio" name="engine" value="ai" />
+              <span>Claude&nbsp;AI</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Paste pane -->
+        <div class="pane" id="pane-paste">
+          <textarea id="resume-input" class="resume-input" spellcheck="false"
+            placeholder="Paste your resume text here…&#10;&#10;Tip: select all in your PDF/Word doc, copy, and paste."></textarea>
+          <button class="link-btn" id="load-sample" type="button">↳ Load a sample resume</button>
+        </div>
+
+        <!-- Upload pane -->
+        <div class="pane is-hidden" id="pane-upload">
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="file-input" accept=".pdf,.docx,.txt" hidden />
+            <span class="dz-icon" aria-hidden="true">⤓</span>
+            <span class="dz-title">Drop a PDF, DOCX or TXT here</span>
+            <span class="dz-sub">or click to browse · parsed locally in your browser</span>
+          </label>
+          <p class="file-status" id="file-status" aria-live="polite"></p>
+        </div>
+
+        <!-- Optional job description -->
+        <details class="jd-wrap">
+          <summary>+ Add a target job description <span class="jd-hint">(sharper keyword match)</span></summary>
+          <textarea id="jd-input" class="jd-input" spellcheck="false"
+            placeholder="Paste the job description to score keyword fit against the role…"></textarea>
+        </details>
+
+        <!-- AI settings (shown only in Claude mode) -->
+        <div class="ai-settings is-hidden" id="ai-settings">
+          <div class="ai-row">
+            <label class="field">
+              <span class="field-label">Anthropic API key</span>
+              <input type="password" id="api-key" class="text-input" placeholder="sk-ant-…" autocomplete="off" />
+            </label>
+            <label class="field field-narrow">
+              <span class="field-label">Model</span>
+              <select id="model-select" class="text-input">
+                <option value="claude-opus-4-8">Opus 4.8</option>
+                <option value="claude-sonnet-4-6">Sonnet 4.6</option>
+                <option value="claude-haiku-4-5">Haiku 4.5</option>
+              </select>
+            </label>
+          </div>
+          <label class="remember">
+            <input type="checkbox" id="remember-key" /> Remember key in this browser
+          </label>
+          <p class="ai-note">
+            Your key is sent directly to api.anthropic.com and stored only on this device.
+            This is a static page with no backend.
+            <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Get a key ↗</a>
+          </p>
+        </div>
+
+        <button class="analyze-btn" id="analyze-btn" type="button">
+          <span class="btn-label">Analyse resume</span>
+          <span class="btn-spinner" aria-hidden="true"></span>
+        </button>
+        <p class="form-error" id="form-error" role="alert"></p>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="results is-hidden" id="results" aria-live="polite">
+      <div class="results-top">
+        <!-- Score gauge -->
+        <div class="gauge-card">
+          <div class="gauge" id="gauge">
+            <svg viewBox="0 0 200 200" class="gauge-svg">
+              <circle class="gauge-track" cx="100" cy="100" r="86" />
+              <circle class="gauge-fill" id="gauge-fill" cx="100" cy="100" r="86" />
+            </svg>
+            <div class="gauge-center">
+              <span class="gauge-score" id="gauge-score">0</span>
+              <span class="gauge-of">/ 100</span>
+            </div>
+          </div>
+          <div class="rating-pill" id="rating-pill">—</div>
+          <p class="engine-badge" id="engine-badge"></p>
+        </div>
+
+        <!-- Summary + stats -->
+        <div class="summary-card">
+          <h2 class="results-heading">Diagnosis</h2>
+          <p class="summary-text" id="summary-text"></p>
+          <div class="stat-row" id="stat-row"></div>
+        </div>
+      </div>
+
+      <!-- Category meters -->
+      <div class="panel">
+        <h3 class="panel-title">Scorecard</h3>
+        <div class="cat-list" id="cat-list"></div>
+      </div>
+
+      <div class="results-grid">
+        <!-- Suggestions -->
+        <div class="panel">
+          <h3 class="panel-title">Prioritised fixes</h3>
+          <ul class="fix-list" id="fix-list"></ul>
+        </div>
+
+        <!-- Keywords / strengths -->
+        <div class="panel">
+          <h3 class="panel-title" id="side-title">Keyword match</h3>
+          <div id="side-panel"></div>
+        </div>
+      </div>
+
+      <!-- AI bullet rewrite (AI mode only) -->
+      <div class="panel rewrite-panel is-hidden" id="rewrite-panel">
+        <h3 class="panel-title">Suggested rewrite</h3>
+        <div class="rewrite-grid">
+          <div class="rewrite-col rewrite-before">
+            <span class="rw-label">Before</span>
+            <p id="rewrite-before"></p>
+          </div>
+          <div class="rewrite-arrow" aria-hidden="true">→</div>
+          <div class="rewrite-col rewrite-after">
+            <span class="rw-label">After</span>
+            <p id="rewrite-after"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-actions">
+        <button class="ghost-btn" id="rescan-btn" type="button">↑ Analyse another</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="foot-inner">
+      <p class="foot-built">
+        Built by <strong>Darren Owusu</strong> · a portfolio project
+      </p>
+      <p class="foot-tech">
+        Vanilla JS · Claude API · pdf.js · mammoth.js — no framework, no backend
+      </p>
+    </div>
+  </footer>
+
+  <!-- File parsing libraries (loaded lazily, only when uploading) -->
+  <script>
+    window.__libs = {
+      pdf: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+      pdfWorker: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+      mammoth: "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"
+    };
+  </script>
+  <script src="analyzer.js"></script>
+  <script src="ai.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
